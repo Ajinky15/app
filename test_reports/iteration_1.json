@@ -1,0 +1,42 @@
+{
+  "summary": "Backend: 21/21 pytest tests PASS (health, auth, categories, products, clubs, join, chat, map, AI endpoints). Frontend: end-to-end mobile flow WORKS (splash → onboarding → login → OTP 123456 → location setup → home → product → join club → club chat → tabs). Issues found: (1) Profile logout: after tapping profile-logout, URL lands on /clubs instead of /login and login screen not shown — router.replace('/login') from (tabs)/profile.tsx does not reach login. (2) Map buyer markers appear clustered around center pin because projection scale (45/radius px per km) is too small — buyers within 4.5km only spread ~40px on a 390px canvas. (3) Deprecated React Native style prop warnings: 'shadow*' style props deprecated (use boxShadow) and props.pointerEvents deprecated (use style.pointerEvents) — non-blocking but should be migrated.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Profile logout", "issue": "Tapping profile-logout clears user but does not navigate to /login. URL lands on /clubs and no login screen renders. Reference: /app/frontend/app/(tabs)/profile.tsx:40-43", "testID": "profile-logout", "priority": "HIGH"},
+      {"component": "Map buyer markers", "issue": "All 12 buyer avatars visually cluster on top of the center pin. Projection scale is 45/max(radius,1) px per km — with radius=5 buyers only spread ~40px across a 390px canvas. Increase scale or normalize offsets so markers spread across most of the map area. Reference: /app/frontend/app/(tabs)/map.tsx:43-50", "testID": "map-buyer-*", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Map", "issues": ["Buyer avatars overlap in a tight cluster at center — hard to see individual markers; markers should visually spread within the radius rings"]}
+    ],
+    "react_native_issues": [
+      {"component": "StyleSheet shadow", "issue": "Console warning: 'shadow*' style props are deprecated. Use 'boxShadow'. Search for shadowColor/shadowOffset/shadowRadius/shadowOpacity across the app (e.g. theme.shadow.card used in club/[id].tsx:239, home/product screens) and migrate to boxShadow."},
+      {"component": "props.pointerEvents", "issue": "Console warning: props.pointerEvents is deprecated. Use style.pointerEvents. Emitted after login/location — likely inside one of the SafeAreaView/LinearGradient wrappers or a Pressable disabled prop."}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix profile logout: after `await store.clearUser()` use `router.replace('/login')` — verify it actually navigates. Consider `router.dismissAll?.()` then `router.replace('/login')`, or navigate to '/' (splash) which then routes to login when user is null. File: /app/frontend/app/(tabs)/profile.tsx",
+    "Fix map projection scale so buyer markers visually spread. Change scale from `45/max(radius,1)` to something like `(width * 0.42)/Math.max(radius,1)` (so max-radius buyer sits near canvas edge). File: /app/frontend/app/(tabs)/map.tsx line 46",
+    "Migrate deprecated `shadow*` style props to `boxShadow`. Likely in /app/frontend/src/theme.ts under `theme.shadow.card` and any StyleSheet using shadowOffset/shadowRadius/shadowOpacity.",
+    "Investigate and fix `props.pointerEvents is deprecated` warning — replace prop usage with `style={{ pointerEvents: '...' }}`."
+  ],
+  "critical_code_review_comments": [
+    "server.py: pop('_id') is correctly used on all responses via {'_id': 0} projections — good.",
+    "server.py: /clubs/{id}/join is idempotent and updates buyers_joined atomically via count — good.",
+    "product/[id].tsx joinClub: gracefully redirects to /login if user is null — correct guard.",
+    "profile.tsx logout: router.replace('/login') may not correctly leave the (tabs) group on web — needs verification.",
+    "map.tsx projectMarker: markers are placed with `top`/`left` referring to top-left of the marker but the offset `-16` assumes a 32px marker — verify against actual marker size to avoid mis-centering."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "100% (21/21)", "frontend": "~85% (core flows PASS; 2 issues: logout nav, map marker clustering)"},
+  "seed_data_creation": "None. Backend seeds itself on startup (15 categories, 8 products, 5 retailers, 6 clubs, 3 seed chat messages). Test user created via OTP verify uses TEST_<timestamp>@buyhive.app to be identifiable.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend fully green. Retest after main agent fixes: (a) profile logout navigation, (b) map projection scale spread, (c) deprecated shadow*/pointerEvents warnings. Use OTP 123456 with any identifier. Public URL: EXPO_PUBLIC_BACKEND_URL from /app/frontend/.env. Existing tests at /app/backend/tests/backend_test.py.",
+  "rca_of_issue": "Logout: profile.tsx calls `store.clearUser()` then `router.replace('/login')`. AsyncStorage cleared confirmed (user data removed). URL after action was /clubs — indicating expo-router replace from within (tabs)/profile did not reach /login route on web. Root cause likely: /login route file lives at /app/frontend/app/login.tsx (root level) but replace was called while nested in (tabs) group — expo-router web may not correctly transition. Reproduce: login → tab to Profile → tap Logout → observe URL stays under /(tabs). Mitigation: use `router.replace({ pathname: '/login' })` OR navigate to '/' first then to '/login', OR set user state via a shared store that _layout.tsx watches to reroute."
+}
