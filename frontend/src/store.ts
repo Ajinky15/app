@@ -11,6 +11,7 @@ export const store = {
     const v = await AsyncStorage.getItem(KEY_USER); return v ? JSON.parse(v) : null;
   },
   async clearUser() { await AsyncStorage.removeItem(KEY_USER); },
+  async clearLocation() { await AsyncStorage.removeItem(KEY_LOC); },
   async setLocation(loc: { lat: number; lng: number; address: string; radius_km: number }) {
     await AsyncStorage.setItem(KEY_LOC, JSON.stringify(loc));
   },

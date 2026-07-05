@@ -43,7 +43,7 @@ export default function MapScreen() {
   const projectMarker = (lat: number, lng: number) => {
     if (!data) return { x: width / 2, y: MAP_H / 2 };
     const cx = data.center.lat; const cy = data.center.lng;
-    const scale = 45 / Math.max(radius, 1); // pixels per km approx
+    const scale = Math.min(width, MAP_H) * 0.42 / Math.max(radius, 1); // pixels per km; spread markers across ~84% of canvas
     const dx = (lng - cy) * 111 * Math.cos((cx * Math.PI) / 180) * scale;
     const dy = -(lat - cx) * 111 * scale;
     return { x: width / 2 + dx - 16, y: MAP_H / 2 + dy - 16 };

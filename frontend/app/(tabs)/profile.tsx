@@ -39,7 +39,8 @@ export default function Profile() {
 
   const logout = async () => {
     await store.clearUser();
-    router.replace("/login");
+    await store.clearLocation();
+    router.replace("/");
   };
 
   return (
