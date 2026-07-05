@@ -92,6 +92,31 @@ class AIPricePredReq(BaseModel):
     market_price: float
 
 
+class RetailerRegisterReq(BaseModel):
+    user_id: str
+    name: str
+    category: str
+    address: str
+    image: Optional[str] = None
+    lat: Optional[float] = 12.9716
+    lng: Optional[float] = 77.5946
+
+
+class RetailerProductReq(BaseModel):
+    name: str
+    brand: str
+    category: str
+    market_price: float
+    club_price: float
+    image: str
+    description: Optional[str] = ""
+    specs: List[str] = Field(default_factory=list)
+
+
+class ReferralApplyReq(BaseModel):
+    code: str
+
+
 # ---------- Seed Data ----------
 CATEGORIES = [
     {"id": "electronics", "name": "Electronics", "icon": "phone-portrait", "color": "#059669"},
@@ -295,6 +320,10 @@ async def verify_otp(req: OtpVerifyReq):
             "name": name.capitalize(),
             "avatar": f"https://i.pravatar.cc/200?u={uid}",
             "method": "email" if "@" in req.identifier else "mobile",
+            "role": "buyer",
+            "referral_code": uid[:6].upper(),
+            "credits": 0,
+            "referred_by": None,
             "created_at": now_iso(),
         }
         await db.users.insert_one(user.copy())
@@ -529,6 +558,154 @@ async def set_location(user_id: str, req: LocationReq):
         }},
     )
     return {"ok": True}
+
+
+# --- Referral Program ---
+REFERRAL_BONUS = 100
+
+
+@api_router.post("/users/{user_id}/apply-referral")
+async def apply_referral(user_id: str, req: ReferralApplyReq):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(404, "User not found")
+    if user.get("referred_by"):
+        raise HTTPException(400, "Referral already applied")
+    if user.get("referral_code", "").upper() == req.code.upper():
+        raise HTTPException(400, "Cannot refer yourself")
+    referrer = await db.users.find_one({"referral_code": req.code.upper()})
+    if not referrer:
+        raise HTTPException(404, "Invalid referral code")
+    await db.users.update_one(
+        {"id": user["id"]},
+        {"$set": {"referred_by": referrer["id"], "credits": user.get("credits", 0) + REFERRAL_BONUS}},
+    )
+    await db.users.update_one(
+        {"id": referrer["id"]},
+        {"$inc": {"credits": REFERRAL_BONUS}},
+    )
+    return {"ok": True, "credits_earned": REFERRAL_BONUS}
+
+
+@api_router.get("/users/{user_id}/referrals")
+async def get_referrals(user_id: str):
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(404, "User not found")
+    referred = await db.users.find(
+        {"referred_by": user_id}, {"_id": 0, "id": 1, "name": 1, "avatar": 1, "created_at": 1}
+    ).to_list(100)
+    return {
+        "referral_code": user.get("referral_code", ""),
+        "credits": user.get("credits", 0),
+        "total_referrals": len(referred),
+        "referrals": referred,
+        "bonus_per_referral": REFERRAL_BONUS,
+    }
+
+
+# --- Retailer ---
+@api_router.post("/retailers/register")
+async def register_retailer(req: RetailerRegisterReq):
+    user = await db.users.find_one({"id": req.user_id})
+    if not user:
+        raise HTTPException(404, "User not found")
+    existing = await db.retailers.find_one({"owner_id": req.user_id}, {"_id": 0})
+    if existing:
+        return existing
+    retailer = {
+        "id": f"r_{uuid.uuid4().hex[:8]}",
+        "owner_id": req.user_id,
+        "name": req.name,
+        "category": req.category,
+        "address": req.address,
+        "image": req.image or "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600",
+        "rating": 4.5,
+        "distance_km": 1.0,
+        "lat": req.lat,
+        "lng": req.lng,
+        "verified": False,
+        "created_at": now_iso(),
+    }
+    await db.retailers.insert_one(retailer.copy())
+    await db.users.update_one({"id": req.user_id}, {"$set": {"role": "retailer", "retailer_id": retailer["id"]}})
+    retailer.pop("_id", None)
+    return retailer
+
+
+@api_router.get("/retailers/mine")
+async def get_my_retailer(user_id: str):
+    r = await db.retailers.find_one({"owner_id": user_id}, {"_id": 0})
+    return r or {}
+
+
+@api_router.get("/retailers/{retailer_id}/products")
+async def list_retailer_products(retailer_id: str):
+    products = await db.products.find({"retailer_id": retailer_id}, {"_id": 0}).to_list(200)
+    return products
+
+
+@api_router.post("/retailers/{retailer_id}/products")
+async def add_retailer_product(retailer_id: str, req: RetailerProductReq):
+    r = await db.retailers.find_one({"id": retailer_id}, {"_id": 0})
+    if not r:
+        raise HTTPException(404, "Retailer not found")
+    p = {
+        "id": f"p_{uuid.uuid4().hex[:8]}",
+        "retailer_id": retailer_id,
+        "category": req.category,
+        "name": req.name,
+        "brand": req.brand,
+        "market_price": req.market_price,
+        "club_price": req.club_price,
+        "image": req.image,
+        "images": [req.image],
+        "rating": 4.5,
+        "reviews_count": 0,
+        "specs": req.specs,
+        "description": req.description or "",
+        "created_at": now_iso(),
+    }
+    await db.products.insert_one(p.copy())
+    p.pop("_id", None)
+    return p
+
+
+@api_router.delete("/retailers/{retailer_id}/products/{product_id}")
+async def delete_retailer_product(retailer_id: str, product_id: str):
+    await db.products.delete_one({"id": product_id, "retailer_id": retailer_id})
+    return {"ok": True}
+
+
+@api_router.get("/retailers/{retailer_id}/analytics")
+async def retailer_analytics(retailer_id: str):
+    r = await db.retailers.find_one({"id": retailer_id}, {"_id": 0})
+    if not r:
+        raise HTTPException(404, "Retailer not found")
+    products = await db.products.find({"retailer_id": retailer_id}, {"_id": 0}).to_list(200)
+    product_ids = [p["id"] for p in products]
+    clubs = await db.clubs.find({"product_id": {"$in": product_ids}}, {"_id": 0}).to_list(100) if product_ids else []
+    total_buyers = sum(c.get("buyers_joined", 0) for c in clubs)
+    active_clubs = len(clubs)
+    # nearby demand across categories the retailer serves
+    all_clubs = await db.clubs.find({}, {"_id": 0}).to_list(200)
+    cat_demand: dict = {}
+    for c in all_clubs:
+        p = await db.products.find_one({"id": c["product_id"]}, {"_id": 0})
+        if p:
+            cat_demand[p["category"]] = cat_demand.get(p["category"], 0) + c.get("buyers_joined", 0)
+    top_categories = sorted(
+        [{"category": k, "demand": v} for k, v in cat_demand.items()],
+        key=lambda x: -x["demand"],
+    )[:5]
+    return {
+        "retailer": r,
+        "total_products": len(products),
+        "active_clubs": active_clubs,
+        "total_interested_buyers": total_buyers,
+        "estimated_revenue": total_buyers * 3500,
+        "top_categories": top_categories,
+    }
 
 
 app.include_router(api_router)

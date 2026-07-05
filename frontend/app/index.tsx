@@ -16,6 +16,7 @@ export default function Splash() {
       const onboarded = await store.isOnboarded();
       if (!onboarded) return router.replace("/onboarding");
       if (!user) return router.replace("/login");
+      if (user.role === "retailer") return router.replace("/retailer/dashboard");
       if (!loc) return router.replace("/location-setup");
       router.replace("/(tabs)/home");
     }, 1600);

@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
 import { theme } from "@/src/theme";
 import { store } from "@/src/store";
 import { api } from "@/src/api";
@@ -27,6 +28,31 @@ export default function LocationSetup() {
   const [coords, setCoords] = useState({ lat: PRESET_LOCATIONS[0].lat, lng: PRESET_LOCATIONS[0].lng });
   const [radius, setRadius] = useState(5);
   const [manual, setManual] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "loading" | "denied" | "success">("idle");
+
+  const useMyLocation = async () => {
+    setGpsStatus("loading");
+    try {
+      const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        setGpsStatus("denied");
+        if (!canAskAgain) {
+          try { await Location.enableNetworkProviderAsync(); } catch {}
+        }
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const geo = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }).catch(() => []);
+      const label = geo[0]
+        ? [geo[0].city || geo[0].subregion, geo[0].region || geo[0].country].filter(Boolean).join(", ")
+        : `${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}`;
+      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      setAddress(label || "Current location");
+      setGpsStatus("success");
+    } catch {
+      setGpsStatus("denied");
+    }
+  };
 
   const estimatedBuyers = Math.floor(radius === 999 ? 4200 : 18 + radius * 26 + Math.random() * 30);
 
@@ -163,6 +189,13 @@ const styles = StyleSheet.create({
   rowLabel: { fontSize: 13, color: theme.color.muted, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
   address: { fontSize: 17, fontWeight: "700", color: theme.color.onSurface },
   link: { marginTop: 8, color: theme.color.brand, fontWeight: "600", fontSize: 13 },
+  gpsBtn: {
+    flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center",
+    marginTop: theme.spacing.md, paddingVertical: 10,
+    borderRadius: theme.radius.pill, backgroundColor: theme.color.brand,
+  },
+  gpsBtnText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  gpsHint: { fontSize: 11, color: theme.color.error, marginTop: 6, textAlign: "center" },
   input: {
     backgroundColor: theme.color.surfaceTertiary, borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16,

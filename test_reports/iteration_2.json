@@ -1,0 +1,45 @@
+{
+  "summary": "Iteration 2 review: BOTH backend and frontend PASS end-to-end for retailer + referral features. Backend pytest: 35/35 green (21 legacy + 14 new). New tests cover referral (new user fields, apply/invalid/self/double, get referrals) and retailer (register/idempotent/mine/mine-empty/add+list products/delete/analytics/404). Frontend: (a) Retailer login → onboard → dashboard → Products tab → Add product → new product appears → Demand tab → Logout → back to /login all work. (b) Buyer login with referral code applies bonus correctly (both users get ₹100 verified via API). (c) /referral screen renders hero, ₹100 earned, 6-char code, Copy + Share buttons, 3-step how-it-works, empty state. Splash-based retailer auto-route not explicitly retested but /retailer/dashboard is reachable after onboarding. Deprecated shadow* prop warning still appears (already noted in iteration 1).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Retailer dashboard Overview metrics", "issue": "Metric cards (Products/Active Clubs/Interested) on Overview tab are fetched once on mount and do NOT refresh after adding a product. Products tab shows '1' but Overview still shows '0' until reload. Consider re-fetching analytics on tab switch or after add/delete product. Reference: /app/frontend/app/retailer/dashboard.tsx", "testID": "retailer-tab-overview", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "StyleSheet shadow", "issue": "Console warning still emitted: '\"shadow*\" style props are deprecated. Use \"boxShadow\".' Migrate theme.shadow.card and any shadowOffset/shadowRadius/shadowOpacity usage to boxShadow. Reference: /app/frontend/src/theme.ts and screens using theme.shadow.*"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_referral_retailer.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/iter2_results.xml"
+  ],
+  "action_items": [
+    "(Optional/UX) Refresh retailer analytics on tab switch or after product add/delete so Overview metric cards update without full reload.",
+    "Migrate deprecated `shadow*` style props to `boxShadow` in theme + StyleSheet definitions (carry-over from iteration 1)."
+  ],
+  "critical_code_review_comments": [
+    "server.py POST /retailers/register: correctly idempotent — returns existing retailer if owner_id already registered and preserves original name/category. Good.",
+    "server.py apply-referral: guards against self-referral (case-insensitive) and double-apply via referred_by check. Good.",
+    "server.py apply-referral: referral_code is stored uppercased (uid[:6].upper()) and lookup uses req.code.upper() — case-insensitive. Good.",
+    "server.py retailer_analytics: uses $in filter on empty product_ids guarded — no crash when retailer has 0 products.",
+    "login.tsx verify(): applies referral only if refCode provided AND !res.user.referred_by — silently ignores errors with try/catch. Good UX for invalid codes.",
+    "login.tsx: overrides res.user.role with local `role` state before storing — this is fine because register-retailer also updates DB role afterwards, but be aware buyer→retailer role is only reflected server-side after onboard submit.",
+    "dashboard.tsx logout uses router.replace('/login') from /retailer stack — works correctly on web (verified). This differs from (tabs)/profile logout which had a bug — could reuse same pattern."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_referral_retailer.py (new)"
+  ],
+  "success_rate": {"backend": "100% (35/35 pytest)", "frontend": "~95% (all retailer + referral flows PASS; minor: Overview metrics not auto-refreshing)"},
+  "seed_data_creation": "Test users prefixed TEST_* created on-the-fly via /api/auth/verify-otp. Retailer TEST_MetroStore + product TEST_Widget created via UI. All identifiable by prefix for cleanup if needed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All retailer + referral endpoints backend-verified (14 new pytest cases in /app/backend/tests/test_referral_retailer.py). Full retailer UI journey (login→onboard→dashboard→add-product→demand→logout) verified via Playwright at mobile viewport 390x844. Referral bonus (₹100 each) also verified end-to-end. Only nit: retailer Overview metrics do not refresh after adding product until reload; deprecated shadow* warning still present. Use OTP 123456, EXPO_PUBLIC_BACKEND_URL from /app/frontend/.env.",
+  "rca_of_issue": "N/A — no critical bugs in iteration 2. Iteration 1's retailer/logout equivalent works correctly (router.replace('/login') from /retailer/dashboard successfully lands on /login)."
+}

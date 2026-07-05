@@ -8,14 +8,14 @@ import { theme } from "@/src/theme";
 import { store } from "@/src/store";
 import { api } from "@/src/api";
 
-const MENU = [
+const MENU: { icon: string; label: string; key: string; route?: string }[] = [
   { icon: "receipt", label: "My Orders", key: "orders" },
-  { icon: "people", label: "My Clubs", key: "clubs" },
+  { icon: "people", label: "My Clubs", key: "clubs", route: "/(tabs)/clubs" },
   { icon: "heart", label: "Wishlist", key: "wishlist" },
   { icon: "bookmark", label: "Saved Products", key: "saved" },
-  { icon: "location", label: "Addresses", key: "addresses" },
+  { icon: "location", label: "Addresses", key: "addresses", route: "/location-setup" },
   { icon: "notifications", label: "Notifications", key: "notifs" },
-  { icon: "gift", label: "Referral Program", key: "referral" },
+  { icon: "gift", label: "Referral Program", key: "referral", route: "/referral" },
   { icon: "settings", label: "Settings", key: "settings" },
 ];
 
@@ -90,6 +90,7 @@ export default function Profile() {
             <Pressable
               key={m.key}
               style={[styles.menuRow, idx !== MENU.length - 1 && styles.menuDivider]}
+              onPress={() => m.route && router.push(m.route as any)}
               testID={`profile-menu-${m.key}`}
             >
               <View style={styles.menuIcon}>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   View, Text, StyleSheet, Pressable, TextInput,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,40 +13,53 @@ import { store } from "@/src/store";
 export default function Login() {
   const router = useRouter();
   const [method, setMethod] = useState<"mobile" | "email">("mobile");
+  const [role, setRole] = useState<"buyer" | "retailer">("buyer");
   const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
+  const [refCode, setRefCode] = useState("");
   const [step, setStep] = useState<"input" | "otp">("input");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const sendOtp = async () => {
     if (!identifier.trim()) return setError("Enter a valid identifier");
-    setLoading(true);
-    setError(null);
+    setLoading(true); setError(null);
     try {
       await api.sendOtp(identifier, method);
       setStep("otp");
     } catch (e: any) {
       setError(e.message || "Failed to send OTP");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   const verify = async () => {
     if (code.length !== 6) return setError("Enter 6-digit code");
-    setLoading(true);
-    setError(null);
+    setLoading(true); setError(null);
     try {
       const res = await api.verifyOtp(identifier, code);
-      await store.setUser(res.user);
+      const user = { ...res.user, role };
+      await store.setUser(user);
+
+      // Apply referral if provided
+      if (refCode.trim() && !res.user.referred_by) {
+        try { await api.applyReferral(user.id, refCode.trim().toUpperCase()); } catch {}
+      }
+
+      if (role === "retailer") {
+        const existing = await api.myRetailer(user.id).catch(() => null);
+        if (existing && existing.id) {
+          router.replace("/retailer/dashboard");
+        } else {
+          router.replace("/retailer/onboard");
+        }
+        return;
+      }
+
       const loc = await store.getLocation();
       router.replace(loc ? "/(tabs)/home" : "/location-setup");
     } catch (e: any) {
       setError(e.message || "Invalid code");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   return (
@@ -63,7 +76,7 @@ export default function Login() {
           )}
         </View>
 
-        <View style={styles.body}>
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <View style={styles.logoRow}>
             <View style={styles.logoBubble}>
               <Ionicons name="cube" size={22} color="#fff" />
@@ -75,6 +88,28 @@ export default function Login() {
             <>
               <Text style={styles.title}>Welcome</Text>
               <Text style={styles.subtitle}>Sign in with OTP. No password needed.</Text>
+
+              {/* Role toggle */}
+              <View style={styles.roleRow}>
+                <Pressable
+                  style={[styles.roleCard, role === "buyer" && styles.roleCardActive]}
+                  onPress={() => setRole("buyer")}
+                  testID="login-role-buyer"
+                >
+                  <Ionicons name="basket" size={20} color={role === "buyer" ? theme.color.brand : theme.color.muted} />
+                  <Text style={[styles.roleLabel, role === "buyer" && { color: theme.color.brand }]}>I&apos;m a Buyer</Text>
+                  <Text style={styles.roleSub}>Join clubs, save more</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.roleCard, role === "retailer" && styles.roleCardActive]}
+                  onPress={() => setRole("retailer")}
+                  testID="login-role-retailer"
+                >
+                  <Ionicons name="storefront" size={20} color={role === "retailer" ? theme.color.brand : theme.color.muted} />
+                  <Text style={[styles.roleLabel, role === "retailer" && { color: theme.color.brand }]}>I&apos;m a Retailer</Text>
+                  <Text style={styles.roleSub}>Sell to clubs</Text>
+                </Pressable>
+              </View>
 
               <View style={styles.tabs}>
                 <Pressable
@@ -106,6 +141,20 @@ export default function Login() {
                   onChangeText={setIdentifier}
                   autoCapitalize="none"
                   testID="login-identifier-input"
+                />
+              </View>
+
+              <View style={styles.inputWrap}>
+                <Text style={styles.label}>Referral code (optional)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter code to earn ₹100 credits"
+                  placeholderTextColor={theme.color.muted}
+                  value={refCode}
+                  onChangeText={(t) => setRefCode(t.toUpperCase())}
+                  autoCapitalize="characters"
+                  maxLength={12}
+                  testID="login-referral-input"
                 />
               </View>
 
@@ -155,7 +204,7 @@ export default function Login() {
               <Text style={styles.hint}>Demo code: 123456</Text>
             </>
           )}
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -164,7 +213,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.color.surface },
   header: { height: 44, paddingHorizontal: theme.spacing.lg, justifyContent: "center" },
-  body: { flex: 1, paddingHorizontal: theme.spacing.xl },
+  body: { paddingHorizontal: theme.spacing.xl, paddingBottom: 40 },
   logoRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: theme.spacing.md },
   logoBubble: {
     width: 40, height: 40, borderRadius: 12,
@@ -172,11 +221,20 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   brand: { fontSize: 22, fontWeight: "800", color: theme.color.onSurface, letterSpacing: -0.4 },
-  title: { fontSize: 32, fontWeight: "800", color: theme.color.onSurface, marginTop: theme.spacing.xxl, letterSpacing: -0.6 },
+  title: { fontSize: 32, fontWeight: "800", color: theme.color.onSurface, marginTop: theme.spacing.xl, letterSpacing: -0.6 },
   subtitle: { fontSize: 15, color: theme.color.muted, marginTop: theme.spacing.sm, lineHeight: 22 },
+  roleRow: { flexDirection: "row", gap: 10, marginTop: theme.spacing.xl },
+  roleCard: {
+    flex: 1, padding: 14, borderRadius: theme.radius.md,
+    borderWidth: 2, borderColor: theme.color.border,
+    backgroundColor: theme.color.surfaceSecondary,
+  },
+  roleCardActive: { borderColor: theme.color.brand, backgroundColor: theme.color.brandTertiary },
+  roleLabel: { fontSize: 14, fontWeight: "800", color: theme.color.onSurface, marginTop: 6 },
+  roleSub: { fontSize: 11, color: theme.color.muted, marginTop: 2 },
   tabs: {
     flexDirection: "row", backgroundColor: theme.color.surfaceTertiary,
-    borderRadius: theme.radius.pill, padding: 4, marginTop: theme.spacing.xl,
+    borderRadius: theme.radius.pill, padding: 4, marginTop: theme.spacing.lg,
   },
   tab: {
     flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center",
@@ -185,7 +243,7 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: theme.color.brand },
   tabText: { color: theme.color.muted, fontWeight: "600", fontSize: 14 },
   tabTextActive: { color: "#fff" },
-  inputWrap: { marginTop: theme.spacing.xl },
+  inputWrap: { marginTop: theme.spacing.lg },
   label: { fontSize: 13, color: theme.color.muted, fontWeight: "600", marginBottom: 8 },
   input: {
     backgroundColor: theme.color.surfaceSecondary, borderRadius: 14,

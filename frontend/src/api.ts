@@ -46,9 +46,29 @@ export const api = {
     req("/ai/price-prediction", { method: "POST", body: JSON.stringify({ product_name, current_price, market_price }) }),
   setLocation: (user_id: string, lat: number, lng: number, address: string, radius_km: number) =>
     req(`/users/${user_id}/location`, { method: "POST", body: JSON.stringify({ user_id, lat, lng, address, radius_km }) }),
+
+  // Referral
+  applyReferral: (user_id: string, code: string) =>
+    req(`/users/${user_id}/apply-referral`, { method: "POST", body: JSON.stringify({ code }) }),
+  getReferrals: (user_id: string) => req(`/users/${user_id}/referrals`),
+
+  // Retailer
+  registerRetailer: (payload: { user_id: string; name: string; category: string; address: string; image?: string; lat?: number; lng?: number }) =>
+    req("/retailers/register", { method: "POST", body: JSON.stringify(payload) }),
+  myRetailer: (user_id: string) => req(`/retailers/mine?user_id=${user_id}`),
+  retailerProducts: (retailer_id: string) => req(`/retailers/${retailer_id}/products`),
+  addRetailerProduct: (retailer_id: string, payload: any) =>
+    req(`/retailers/${retailer_id}/products`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteRetailerProduct: (retailer_id: string, product_id: string) =>
+    req(`/retailers/${retailer_id}/products/${product_id}`, { method: "DELETE" }),
+  retailerAnalytics: (retailer_id: string) => req(`/retailers/${retailer_id}/analytics`),
 };
 
-export type User = { id: string; identifier: string; name: string; avatar: string; method: string };
+export type User = {
+  id: string; identifier: string; name: string; avatar: string; method: string;
+  role?: "buyer" | "retailer"; referral_code?: string; credits?: number;
+  retailer_id?: string;
+};
 export type Category = { id: string; name: string; icon: string; color: string };
 export type Product = {
   id: string; category: string; name: string; brand: string;
