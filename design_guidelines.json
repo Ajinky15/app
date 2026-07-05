@@ -1,0 +1,167 @@
+{
+  "app_name": "BuyHive",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "A premium, Apple-HIG inspired community commerce experience that balances high-end retail polish with warm, local group-buying energy using emerald accents and soft glassmorphism.",
+  "color": {
+    "surface": "#F9FAFB",
+    "onSurface": "#111827",
+    "surfaceSecondary": "#FFFFFF",
+    "onSurfaceSecondary": "#1F2937",
+    "surfaceTertiary": "#F3F4F6",
+    "onSurfaceTertiary": "#374151",
+    "surfaceInverse": "#111827",
+    "onSurfaceInverse": "#F9FAFB",
+    "brand": "#047857",
+    "brandPrimary": "#059669",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#10B981",
+    "onBrandSecondary": "#064E3B",
+    "brandTertiary": "#D1FAE5",
+    "onBrandTertiary": "#065F46",
+    "success": "#10B981",
+    "onSuccess": "#FFFFFF",
+    "warning": "#F59E0B",
+    "onWarning": "#FFFFFF",
+    "error": "#EF4444",
+    "onError": "#FFFFFF",
+    "info": "#059669",
+    "onInfo": "#FFFFFF",
+    "border": "#E5E7EB",
+    "borderStrong": "#D1D5DB",
+    "divider": "#F3F4F6"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous vertical breathing room. Cards never flush to screen edges; always use 'md' or 'lg' margins. Clear spacing between list items (min 56pt height).",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "bottom_tabs",
+  "icon_set": "Ionicons",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Sticky headers over scrolling content",
+      "Bottom tab bar when content scrolls behind it",
+      "Floating action buttons and bottom-sheet drag handles",
+      "Featured/hero cards with a frosted glass overlay over a brand-tinted backdrop"
+    ],
+    "dont's": [
+      "Every list row",
+      "Form inputs",
+      "Body content areas"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "A premium feed showcasing trending group-buying clubs, local retailers, and AI recommendations.",
+      "states": {
+        "loading": "Skeleton cards with subtle shimmer animation.",
+        "empty": "Illustration of a local storefront with 'Be the first to start a club in your area' CTA.",
+        "error": "Readable error message with a prominent 'Retry' button."
+      },
+      "layout": "Sticky glass header with search/voice input. Horizontal swipeable scroll for 'Deals ending soon' cards. Vertical stack for categories. Use rounded cards (lg radius) with shadow tier 1. Featured cards use glass overlay over an image."
+    },
+    {
+      "name": "Product Details",
+      "purpose": "Showcase product value, AI deal score, and current group-buying progress to create urgency.",
+      "states": {
+        "loading": "Spinner centered on a blank card.",
+        "empty": "Product unavailable illustration with 'Browse similar deals' CTA.",
+        "error": "Failed to load product details with 'Retry' CTA."
+      },
+      "layout": "Large hero image gallery (horizontal swipe). Prominent countdown timer near price. AI review summary block with 'Pros/Cons' layout. Sticky primary CTA at the bottom ('Join Club') over scrolling content, utilizing a glass container."
+    },
+    {
+      "name": "Community Map",
+      "purpose": "Interactive local discovery map showing nearby buyers, ongoing clubs, and retailer hubs.",
+      "states": {
+        "loading": "Subtle pulsing radar animation.",
+        "empty": "No active clubs in this radius. Show a 'Start a club' bottom sheet.",
+        "error": "Location access denied. CTA to enable location settings."
+      },
+      "layout": "Full-bleed map interface. Floating glass pill segment control for radius (1km/3km/10km). Bottom sheet overlay for active club details when a pin is tapped."
+    },
+    {
+      "name": "Buying Club Room",
+      "purpose": "Live social interaction space where joined buyers chat, track progress, and invite others to reach the target price.",
+      "states": {
+        "loading": "Centred spinner.",
+        "empty": "Empty chat space with 'Invite friends to unlock the discount' prompt.",
+        "error": "Connection error with 'Reconnect' button."
+      },
+      "layout": "Sticky glass header showing club progress (X/Y joined). Chat area in the middle. Fixed input field at bottom inside a KeyboardAvoidingView."
+    }
+  ],
+  "images": {
+    "onboarding_1": {
+      "url": "https://images.pexels.com/photos/6567202/pexels-photo-6567202.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Women friends shopping together"
+    },
+    "onboarding_2": {
+      "url": "https://images.pexels.com/photos/7155936/pexels-photo-7155936.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Smiling friends looking at a shopping bag"
+    },
+    "product_smartwatch": {
+      "url": "https://images.unsplash.com/photo-1546868871-7041f2a55e12",
+      "alt": "Premium space gray smartwatch"
+    },
+    "hero_background": {
+      "url": "https://images.unsplash.com/photo-1629197520635-16570fbd0bb3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRlZXAlMjBncmVlbiUyMGdyYWRpZW50JTIwdGV4dHVyZSUyMG1vZGVybnxlbnwwfHx8fDE3ODI1MDYwOTZ8MA&ixlib=rb-4.1.0&q=85",
+      "dark": "https://images.unsplash.com/photo-1629197520635-16570fbd0bb3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRlZXAlMjBncmVlbiUyMGdyYWRpZW50JTIwdGV4dHVyZSUyMG1vZGVybnxlbnwwfHx8fDE3ODI1MDYwOTZ8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Abstract deep green gradient texture"
+    }
+  },
+  "haptics": {
+    "events": {
+      "primary_cta_tap": "impactLight",
+      "tab_change": "selection",
+      "club_join_success": "notificationSuccess",
+      "radius_change": "selection",
+      "error_state": "notificationError"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Stick strictly to the iOS-Native Clean (1) aesthetic. Do not add heavy shadows or brutalist lines. Use tier 1 shadow only for floating cards.",
+    "BANNED COLORS: Strictly NO blue, purple, indigo, or orange. Stick strictly to the Emerald Green (brand) + clean monochrome palette defined.",
+    "GLASSMORPHISM IS REQUIRED: Use `expo-blur` heavily on elevated surfaces (bottom tab, sticky headers, bottom sheet handles) as requested by the user.",
+    "Ensure the sticky primary CTA over scrolling content is implemented correctly (outside the ScrollView/FlatList) so users do not have to scroll to join a buying club.",
+    "For cards containing background images, absolutely enforce the 3-stop vertical gradient scrim to ensure text readability.",
+    "Use Ionicons with a consistent weight across all screens (outlined for inactive, filled for active in tabs)."
+  ]
+}
