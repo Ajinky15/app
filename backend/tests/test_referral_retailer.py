@@ -147,9 +147,9 @@ class TestRetailer:
         assert p["name"] == "TEST_Widget"
         pid = p["id"]
         # list
-        l = s.get(f"{API}/retailers/{rid}/products")
-        assert l.status_code == 200
-        ids = [x["id"] for x in l.json()]
+        lst = s.get(f"{API}/retailers/{rid}/products")
+        assert lst.status_code == 200
+        ids = [x["id"] for x in lst.json()]
         assert pid in ids
 
     def test_delete_product(self, retailer_ctx):
@@ -164,8 +164,8 @@ class TestRetailer:
         d = s.delete(f"{API}/retailers/{rid}/products/{pid}")
         assert d.status_code == 200
         # verify gone
-        l = s.get(f"{API}/retailers/{rid}/products").json()
-        assert pid not in [x["id"] for x in l]
+        lst = s.get(f"{API}/retailers/{rid}/products").json()
+        assert pid not in [x["id"] for x in lst]
 
     def test_analytics(self, retailer_ctx):
         s = retailer_ctx["s"]

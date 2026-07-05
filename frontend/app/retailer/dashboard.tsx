@@ -126,6 +126,7 @@ export default function RetailerDashboard() {
                       onPress={async () => {
                         await api.deleteRetailerProduct(retailer.id, p.id);
                         setProducts((prev) => prev.filter((x) => x.id !== p.id));
+                        api.retailerAnalytics(retailer.id).then(setAnalytics).catch(() => {});
                       }}
                       testID={`retailer-delete-${p.id}`}
                     >
